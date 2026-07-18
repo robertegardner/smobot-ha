@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Smobot",
+        "description": "Enter the IP address or hostname of your Smobot on your local network.",
+        "data": {
+          "host": "Host"
+        }
+      },
+      "confirm_offline": {
+        "title": "Smobot not reachable",
+        "description": "No response from {host}. The grill may simply be powered off — that's normal between cooks. Add it anyway? Entities will appear once the Smobot powers on."
+      }
+    },
+    "abort": {
+      "already_configured": "This Smobot is already configured"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pit_temperature": { "name": "Pit temperature" },
+      "food_probe_1": { "name": "Food probe 1" },
+      "food_probe_2": { "name": "Food probe 2" },
+      "setpoint": { "name": "Setpoint" },
+      "damper_position": { "name": "Damper position" },
+      "cook_timer": { "name": "Cook timer" },
+      "control_error": { "name": "Control error" },
+      "damper_state": { "name": "Damper state (raw)" },
+      "sot": { "name": "SOT (raw)" },
+      "flags": { "name": "Flags (raw)" }
+    },
+    "binary_sensor": {
+      "lid": { "name": "Lid" },
+      "connectivity": { "name": "Connectivity" }
+    }
+  }
+}

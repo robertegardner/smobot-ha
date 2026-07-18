@@ -1,0 +1,12 @@
+{
+  "domain": "smobot",
+  "name": "Smobot",
+  "codeowners": ["@robertegardner"],
+  "config_flow": true,
+  "documentation": "https://github.com/robertegardner/smobot-ha",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/robertegardner/smobot-ha/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
