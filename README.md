@@ -49,7 +49,7 @@ The Smobot serves a tiny web UI on port 80:
 - `GET /ajax/smobot` → status JSON:
   `{"time":"00:00:00","grl":219,"fd1":141,"fd2":999,"err":6,"p":5,"i":25,"d":0,"dpr":30,"ld":0,"set":225,"ds":1,"sot":1,"kp":80,"ki":60,"kd":100,"flg":67}`
   - `grl` pit temp, `fd1`/`fd2` food probes, `set` setpoint (all °F on a
-    Fahrenheit-configured device), `dpr` damper position 0–100, `ld` lid open,
+    Fahrenheit-configured device), `dpr` damper position 0–100, `ld` lid detection (0 off, 1 armed, 2+ taken as lid open),
     `time` cook timer, `kp/ki/kd` PID gains, `p/i/d` live PID terms,
     `err` = PID control error (`set − grl`), `ds`/`sot`/`flg` unknown.
   - `999` means "not available" (e.g. unplugged probe).

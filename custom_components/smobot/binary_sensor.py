@@ -27,7 +27,10 @@ async def async_setup_entry(
 
 
 class SmobotLidSensor(SmobotEntity, BinarySensorEntity):
-    """Lid-open detection reported by the controller."""
+    """Lid open, as detected by the controller.
+
+    Unknown while lid detection is switched off on the controller.
+    """
 
     _attr_translation_key = "lid"
     _attr_device_class = BinarySensorDeviceClass.OPENING

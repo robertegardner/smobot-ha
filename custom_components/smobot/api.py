@@ -10,6 +10,12 @@ Observed status payload (firmware as of 2026-07):
 {"time":"00:00:00","grl":219,"fd1":141,"fd2":999,"err":6,"p":5,"i":25,"d":0,
  "dpr":30,"ld":0,"set":225,"ds":1,"sot":1,"kp":80,"ki":60,"kd":100,"flg":67}
 
+``ld`` is the lid-detection state, not "lid open": 0 = detection switched off
+on the controller, 1 = switched on and armed (it went 0 -> 1 the moment the
+owner enabled the feature with the lid shut, 2026-12-26). An open lid is
+taken to be ``ld`` >= 2, or the ``LID`` key the device's own page looks at;
+neither has been seen on real hardware yet.
+
 Temperature fields use 999 as a "probe not connected / invalid" sentinel.
 
 The device's HTTP server is slow and erratic (observed 0.6-13s per response),
@@ -51,6 +57,16 @@ def _opt(value: Any) -> int | None:
     return None if value == NA_SENTINEL else value
 
 
+def parse_lid_open(data: dict[str, Any]) -> bool | None:
+    """True/False for the lid, None when the controller is not detecting it."""
+    if data.get("LID"):
+        return True
+    detection = int(data.get("ld") or 0)
+    if detection == 0:
+        return None
+    return detection >= 2
+
+
 @dataclass(frozen=True)
 class SmobotStatus:
     """Parsed status of the Smobot."""
@@ -60,7 +76,9 @@ class SmobotStatus:
     food2_temp: int | None
     setpoint: int | None
     damper_position: int | None
-    lid_open: bool
+    # None while lid detection is switched off on the controller.
+    lid_open: bool | None
+    lid_detection: int | None
     cook_timer: str | None
     pid_p: int | None
     pid_i: int | None
@@ -89,7 +107,8 @@ class SmobotStatus:
             food2_temp=_opt(data.get("fd2")),
             setpoint=_int("set"),
             damper_position=_opt(data.get("dpr")),
-            lid_open=bool(data.get("ld") or data.get("LID") or 0),
+            lid_open=parse_lid_open(data),
+            lid_detection=_int("ld"),
             cook_timer=data.get("time"),
             pid_p=_opt(data.get("p")),
             pid_i=_opt(data.get("i")),

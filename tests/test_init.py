@@ -96,7 +96,8 @@ async def test_entities_created_with_live_payload(hass: HomeAssistant) -> None:
     # 999 sentinel -> unknown
     assert hass.states.get("sensor.smobot_food_probe_2").state == "unknown"
     assert hass.states.get("sensor.smobot_damper_position").state == "30"
-    assert hass.states.get("binary_sensor.smobot_lid").state == "off"
+    # ld 0 = lid detection switched off on the controller
+    assert hass.states.get("binary_sensor.smobot_lid").state == "unknown"
     assert hass.states.get("binary_sensor.smobot_connectivity").state == "on"
 
 
@@ -163,3 +164,20 @@ async def test_cook_timer_idle_with_grill_off(hass: HomeAssistant) -> None:
     timer = hass.states.get("sensor.smobot_cook_timer")
     assert timer.state == "00:00:00"
     assert timer.attributes["running"] is False
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ({"ld": 0}, None),      # detection off
+        ({}, None),
+        ({"ld": 1}, False),     # armed, lid shut
+        ({"ld": 2}, True),
+        ({"ld": 0, "LID": 1}, True),
+        ({"ld": 1, "LID": 0}, False),
+    ],
+)
+def test_lid_parsing(payload, expected) -> None:
+    from custom_components.smobot.api import parse_lid_open
+
+    assert parse_lid_open(payload) is expected

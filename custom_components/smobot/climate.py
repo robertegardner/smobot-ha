@@ -15,8 +15,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from homeassistant.util import dt as dt_util
+
 from .api import SmobotError
 from .const import MAX_TEMP_F, MIN_TEMP_F, TARGET_TEMP_STEP
+from .cooktimer import format_elapsed
 from .coordinator import SmobotConfigEntry
 from .entity import SmobotEntity
 
@@ -73,7 +76,9 @@ class SmobotClimate(SmobotEntity, ClimateEntity):
         return {
             "damper_position": status.damper_position,
             "lid_open": status.lid_open,
-            "cook_timer": status.cook_timer,
+            "cook_timer": format_elapsed(
+                self.coordinator.cook_timer.elapsed(dt_util.utcnow())
+            ),
             "pid_kp": status.pid_kp,
             "pid_ki": status.pid_ki,
             "pid_kd": status.pid_kd,
