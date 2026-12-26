@@ -12,9 +12,12 @@ Observed status payload (firmware as of 2026-07):
 
 ``ld`` is the lid-detection state, not "lid open": 0 = detection switched off
 on the controller, 1 = switched on and armed (it went 0 -> 1 the moment the
-owner enabled the feature with the lid shut, 2026-12-26). An open lid is
-taken to be ``ld`` >= 2, or the ``LID`` key the device's own page looks at;
-neither has been seen on real hardware yet.
+owner enabled the feature with the lid shut, 2026-12-26), 2 = an opening was
+detected. It goes 1 -> 2 when the lid is opened and then STAYS at 2 after the
+lid is shut (hours later, same day), so it marks the opening only; ``lid.py``
+works out the closing. The device's own page looks at a ``LID`` key instead,
+which was absent while ``ld`` was 2 with the lid shut; it has not been seen
+set.
 
 Temperature fields use 999 as a "probe not connected / invalid" sentinel.
 
@@ -58,13 +61,15 @@ def _opt(value: Any) -> int | None:
 
 
 def parse_lid_open(data: dict[str, Any]) -> bool | None:
-    """True/False for the lid, None when the controller is not detecting it."""
+    """The lid as one status payload alone can tell it.
+
+    True when the controller flags it, None when lid detection is off, else
+    False. ``ld`` >= 2 is not "open" (it stays at 2 after the lid is shut);
+    the coordinator replaces this value with the one ``LidTracker`` works out.
+    """
     if data.get("LID"):
         return True
-    detection = int(data.get("ld") or 0)
-    if detection == 0:
-        return None
-    return detection >= 2
+    return None if int(data.get("ld") or 0) == 0 else False
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,7 @@ class SmobotStatus:
     damper_position: int | None
     # None while lid detection is switched off on the controller.
     lid_open: bool | None
+    lid_flag: bool
     lid_detection: int | None
     cook_timer: str | None
     pid_p: int | None
@@ -108,6 +114,7 @@ class SmobotStatus:
             setpoint=_int("set"),
             damper_position=_opt(data.get("dpr")),
             lid_open=parse_lid_open(data),
+            lid_flag=bool(data.get("LID")),
             lid_detection=_int("ld"),
             cook_timer=data.get("time"),
             pid_p=_opt(data.get("p")),

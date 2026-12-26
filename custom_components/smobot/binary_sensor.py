@@ -27,9 +27,11 @@ async def async_setup_entry(
 
 
 class SmobotLidSensor(SmobotEntity, BinarySensorEntity):
-    """Lid open, as detected by the controller.
+    """Lid open.
 
-    Unknown while lid detection is switched off on the controller.
+    The controller reports the opening; the closing is worked out from the pit
+    temperature (see lid.py). Unknown while lid detection is switched off on
+    the controller.
     """
 
     _attr_translation_key = "lid"

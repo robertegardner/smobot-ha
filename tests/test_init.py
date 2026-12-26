@@ -172,7 +172,7 @@ async def test_cook_timer_idle_with_grill_off(hass: HomeAssistant) -> None:
         ({"ld": 0}, None),      # detection off
         ({}, None),
         ({"ld": 1}, False),     # armed, lid shut
-        ({"ld": 2}, True),
+        ({"ld": 2}, False),     # stays at 2 after the lid is shut
         ({"ld": 0, "LID": 1}, True),
         ({"ld": 1, "LID": 0}, False),
     ],

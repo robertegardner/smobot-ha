@@ -32,9 +32,12 @@ HACS on the HA box then offers the update in its UI.
   is computed in `cooktimer.py` and persisted in `.storage`; do not wire it
   back to `time`.
 - `ld` is NOT "lid open": 0 = lid detection off, 1 = on and armed with the
-  lid shut (seen 2026-12-26). Open is assumed to be `ld` >= 2 or the `LID` key
-  the device page reads: unverified, check `sensor.smobot_lid_detection`
-  history (owner's REST package) after a real lid opening.
+  lid shut, 2 = an opening was detected. It goes 1 -> 2 at the opening and
+  then stays at 2 for hours after the lid is shut (seen 2026-12-26), so it
+  cannot say "closed" and cannot announce a second opening. `lid.py` works
+  both out from the pit temperature (shut = pit 3 F above its low since the
+  opening; opening = pit falls 8 F within 35 s). What resets `ld` to 1 is
+  unknown. The `LID` key the device page reads has never been seen set.
 - Setpoint bounds 100–800 °F, step 5 (from the device UI's input element).
 - A powered-off grill is the normal state: `__init__.py` deliberately uses
   `coordinator.async_refresh()` instead of `async_config_entry_first_refresh()`

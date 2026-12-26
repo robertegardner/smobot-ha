@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -17,6 +18,7 @@ from homeassistant.util import dt as dt_util
 from .api import SmobotClient, SmobotError, SmobotStatus
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .cooktimer import CookTimer
+from .lid import LidTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -48,6 +50,7 @@ class SmobotCoordinator(DataUpdateCoordinator[SmobotStatus]):
         )
         self.client = client
         self.cook_timer = CookTimer()
+        self.lid = LidTracker()
         self._timer_store: Store[dict] = Store(
             hass, 1, f"{DOMAIN}.cook_timer.{entry.entry_id}"
         )
@@ -73,9 +76,13 @@ class SmobotCoordinator(DataUpdateCoordinator[SmobotStatus]):
                 # stopped, so tell them.
                 self.async_update_listeners()
             raise UpdateFailed(str(err)) from err
-        if self.cook_timer.update(dt_util.utcnow(), True, status.grill_temp):
+        now = dt_util.utcnow()
+        if self.cook_timer.update(now, True, status.grill_temp):
             self._save_cook_timer()
-        return status
+        lid_open = self.lid.update(
+            now, status.lid_detection, status.lid_flag, status.grill_temp
+        )
+        return replace(status, lid_open=lid_open)
 
     def reset_cook_timer(self) -> None:
         """Restart the cook timer from zero (or clear it when the grill is off)."""
