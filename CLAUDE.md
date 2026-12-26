@@ -27,6 +27,10 @@ HACS on the HA box then offers the update in its UI.
 - `999` is the N/A sentinel for `grl`/`fd1`/`fd2`/`dpr`/`err`/`p`/`i`/`d`.
 - `err` = PID control error (`set − grl`), NOT a fault code.
 - `ds`/`sot`/`flg` semantics unknown — exposed as raw diagnostic sensors.
+- The device's `time` field is dead: nothing in its web UI, app or local API
+  starts it (00:00:00 through a whole cook, 2026-12-26). `sensor.smobot_cook_timer`
+  is computed in `cooktimer.py` and persisted in `.storage`; do not wire it
+  back to `time`.
 - Setpoint bounds 100–800 °F, step 5 (from the device UI's input element).
 - A powered-off grill is the normal state: `__init__.py` deliberately uses
   `coordinator.async_refresh()` instead of `async_config_entry_first_refresh()`

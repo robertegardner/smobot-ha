@@ -10,7 +10,12 @@ from homeassistant.core import HomeAssistant
 from .api import SmobotClient
 from .coordinator import SmobotConfigEntry, SmobotCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.CLIMATE, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CLIMATE,
+    Platform.SENSOR,
+]
 
 
 def create_smobot_session() -> aiohttp.ClientSession:
@@ -28,6 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmobotConfigEntry) -> bo
     """Set up Smobot from a config entry."""
     client = SmobotClient(entry.data[CONF_HOST], create_smobot_session())
     coordinator = SmobotCoordinator(hass, entry, client)
+    await coordinator.async_load_cook_timer()
 
     # Deliberately async_refresh(), not async_config_entry_first_refresh():
     # a powered-off grill is the normal state, and setup must still succeed

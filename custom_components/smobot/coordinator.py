@@ -7,13 +7,16 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
 )
+from homeassistant.util import dt as dt_util
 
 from .api import SmobotClient, SmobotError, SmobotStatus
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .cooktimer import CookTimer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,12 +47,41 @@ class SmobotCoordinator(DataUpdateCoordinator[SmobotStatus]):
             update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
         )
         self.client = client
+        self.cook_timer = CookTimer()
+        self._timer_store: Store[dict] = Store(
+            hass, 1, f"{DOMAIN}.cook_timer.{entry.entry_id}"
+        )
+
+    async def async_load_cook_timer(self) -> None:
+        """Restore the cook timer so a Home Assistant restart does not reset it."""
+        self.cook_timer = CookTimer.from_dict(await self._timer_store.async_load())
+        if self.cook_timer.running:
+            # Home Assistant was down, not the controller: the offline grace
+            # period starts counting from now.
+            self.cook_timer.last_seen = dt_util.utcnow()
+
+    def _save_cook_timer(self) -> None:
+        self._timer_store.async_delay_save(self.cook_timer.as_dict, 1)
 
     async def _async_update_data(self) -> SmobotStatus:
         try:
-            return await self.client.get_status()
+            status = await self.client.get_status()
         except SmobotError as err:
+            if self.cook_timer.update(dt_util.utcnow(), False, None):
+                self._save_cook_timer()
+                # Repeated failures do not notify entities; the timer just
+                # stopped, so tell them.
+                self.async_update_listeners()
             raise UpdateFailed(str(err)) from err
+        if self.cook_timer.update(dt_util.utcnow(), True, status.grill_temp):
+            self._save_cook_timer()
+        return status
+
+    def reset_cook_timer(self) -> None:
+        """Restart the cook timer from zero (or clear it when the grill is off)."""
+        self.cook_timer.reset(dt_util.utcnow(), self.last_update_success)
+        self._save_cook_timer()
+        self.async_update_listeners()
 
     async def async_set_setpoint(self, setpoint: int) -> None:
         """Write the grill setpoint, then refresh so the UI updates."""

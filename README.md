@@ -17,7 +17,8 @@ device's built-in web UI uses.
 | Food probe 1 / 2 | Food probe sensors (`unknown` when a probe is unplugged) |
 | Setpoint | Target temperature as a sensor (handy for graphs) |
 | Damper position | Damper opening, 0–100 % |
-| Cook timer | The device's cook timer |
+| Cook timer | Elapsed cook time (HH:MM:SS), kept by Home Assistant: starts when the pit reaches 130 °F, stops after 30 min without contact. The device's own `time` field never leaves 00:00:00 |
+| Reset cook timer (button) | Restart the cook timer from zero |
 | Lid | Lid-open detection (binary) |
 | Connectivity | Whether the controller is reachable — i.e. powered on (diagnostic, always available) |
 | Control error, damper state, SOT, flags | Raw diagnostics, disabled by default |

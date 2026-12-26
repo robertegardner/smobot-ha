@@ -30,6 +30,9 @@
       "sot": { "name": "SOT (raw)" },
       "flags": { "name": "Flags (raw)" }
     },
+    "button": {
+      "reset_cook_timer": { "name": "Reset cook timer" }
+    },
     "binary_sensor": {
       "lid": { "name": "Lid" },
       "connectivity": { "name": "Connectivity" }

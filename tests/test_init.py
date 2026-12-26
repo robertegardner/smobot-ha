@@ -125,3 +125,41 @@ async def test_setup_succeeds_with_grill_off(hass: HomeAssistant) -> None:
     assert hass.states.get("sensor.smobot_pit_temperature").state == STATE_UNAVAILABLE
     # Connectivity sensor stays available and reports the grill as off(line)
     assert hass.states.get("binary_sensor.smobot_connectivity").state == "off"
+
+
+async def test_cook_timer_runs_and_resets(hass: HomeAssistant, freezer) -> None:
+    """Hot pit starts the timer; the button restarts it from zero."""
+    client = AsyncMock(get_status=AsyncMock(return_value=STATUS))
+    entry = await _setup_entry(hass, client)
+    coordinator = entry.runtime_data
+
+    timer = hass.states.get("sensor.smobot_cook_timer")
+    assert timer.state == "00:00:00"
+    assert timer.attributes["running"] is True
+
+    freezer.tick(3725)
+    await coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.smobot_cook_timer").state == "01:02:05"
+
+    await hass.services.async_call(
+        "button",
+        "press",
+        {ATTR_ENTITY_ID: "button.smobot_reset_cook_timer"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.smobot_cook_timer").state == "00:00:00"
+    assert coordinator.cook_timer.running
+
+
+async def test_cook_timer_idle_with_grill_off(hass: HomeAssistant) -> None:
+    """Grill off: the timer is still readable and shows zero."""
+    client = AsyncMock(
+        get_status=AsyncMock(side_effect=SmobotConnectionError("unreachable"))
+    )
+    await _setup_entry(hass, client)
+
+    timer = hass.states.get("sensor.smobot_cook_timer")
+    assert timer.state == "00:00:00"
+    assert timer.attributes["running"] is False

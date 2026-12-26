@@ -15,8 +15,10 @@ from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
+from homeassistant.util import dt as dt_util
 
 from .api import SmobotStatus
+from .cooktimer import format_elapsed
 from .coordinator import SmobotConfigEntry, SmobotCoordinator
 from .entity import SmobotEntity
 
@@ -70,12 +72,6 @@ SENSORS: tuple[SmobotSensorDescription, ...] = (
         value_fn=lambda s: s.damper_position,
     ),
     SmobotSensorDescription(
-        key="cook_timer",
-        translation_key="cook_timer",
-        icon="mdi:timer-outline",
-        value_fn=lambda s: s.cook_timer,
-    ),
-    SmobotSensorDescription(
         key="control_error",
         translation_key="control_error",
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -117,7 +113,10 @@ async def async_setup_entry(
     """Set up Smobot sensors."""
     coordinator = entry.runtime_data
     async_add_entities(
-        SmobotSensor(coordinator, description) for description in SENSORS
+        [
+            *(SmobotSensor(coordinator, description) for description in SENSORS),
+            SmobotCookTimerSensor(coordinator),
+        ]
     )
 
 
@@ -139,3 +138,35 @@ class SmobotSensor(SmobotEntity, SensorEntity):
         if (status := self.coordinator.data) is None:
             return None
         return self.entity_description.value_fn(status)
+
+
+class SmobotCookTimerSensor(SmobotEntity, SensorEntity):
+    """Elapsed cook time as HH:MM:SS, kept by Home Assistant.
+
+    The controller's own ``time`` field never leaves 00:00:00 (see
+    cooktimer.py). Stays available with the grill off so the last cook's
+    final time remains readable. Same unique id as the sensor that used to
+    pass the controller's field through, so the entity id is unchanged.
+    """
+
+    _attr_translation_key = "cook_timer"
+    _attr_icon = "mdi:timer-outline"
+
+    def __init__(self, coordinator: SmobotCoordinator) -> None:
+        super().__init__(coordinator, "cook_timer")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return format_elapsed(self.coordinator.cook_timer.elapsed(dt_util.utcnow()))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, StateType]:
+        timer = self.coordinator.cook_timer
+        return {
+            "running": timer.running,
+            "started_at": timer.started_at.isoformat() if timer.started_at else None,
+        }
